@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Waypoint selection: "normal" (uses wps.csv) or "custom" (uses wps_custom.csv) -->
+  <arg name="waypoints" default="normal" />
+
+  <!-- Launch Stanley controller -->
+  <node name="stanley_controller" pkg="gem_stanley_sim" type="stanley_sim.py" output="screen">
+    <param name="waypoints" value="$(arg waypoints)" />
+  </node>
+
+</launch>

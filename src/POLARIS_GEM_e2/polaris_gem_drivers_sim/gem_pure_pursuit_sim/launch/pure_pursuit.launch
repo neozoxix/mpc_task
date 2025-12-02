@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- Waypoint selection: "normal" (uses wps.csv) or "custom" (uses wps_custom.csv) -->
+  <arg name="waypoints" default="normal" />
+
+  <!-- Launch Pure Pursuit controller -->
+  <node name="pure_pursuit_controller" pkg="gem_pure_pursuit_sim" type="pure_pursuit_sim.py" output="screen">
+    <param name="waypoints" value="$(arg waypoints)" />
+  </node>
+
+</launch>

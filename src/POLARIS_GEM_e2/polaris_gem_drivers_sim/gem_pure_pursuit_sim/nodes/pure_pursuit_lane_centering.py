@@ -16,7 +16,7 @@ SimpleLaneRepr = NamedTuple(
 
 
 class PurePursuitLaneCentering:
-    DESIRED_F_VEL = 2.8  # m/s
+    DESIRED_F_VEL = 5.6  # m/s
     LOOK_HEAD = 6.0  # m
     WHEEL_BASE = 1.75  # m
     STEERING_MIN = -0.61

@@ -38,7 +38,7 @@ class Stanley(object):
 
         self.rate       = rospy.Rate(20)
         self.wheelbase  = 1.75 # meters
-
+        self.reached_end = False
         self.read_waypoints() # read waypoints
 
         self.ackermann_msg = AckermannDrive()
@@ -53,7 +53,14 @@ class Stanley(object):
     def read_waypoints(self):
 
         dirname  = os.path.dirname(__file__)
-        filename = os.path.join(dirname, '../waypoints/wps.csv')
+        
+        waypoint_type = rospy.get_param('~waypoints', 'normal')
+        if waypoint_type == 'custom':
+            filename = os.path.join(dirname, '../waypoints/wps_custom.csv')
+            rospy.loginfo("Using custom waypoint file: wps_custom.csv")
+        else:
+            filename = os.path.join(dirname, '../waypoints/wps.csv')
+            rospy.loginfo("Using normal waypoint file: wps.csv")
 
         with open(filename) as f:
             path_points = [tuple(line) for line in csv.reader(f)]
@@ -147,7 +154,23 @@ class Stanley(object):
             ef = round(ef,3)
             print("Crosstrack Error: " + str(ef) + ", Heading Error: " + str(theta_e))
 
-            # implement constant pure pursuit controller
+            last_waypoint_dist = np.sqrt(
+                (self.path_points_x[-1] - curr_x)**2 + 
+                (self.path_points_y[-1] - curr_y)**2
+            )
+            
+            if last_waypoint_dist < 1.5 and not self.reached_end:
+                self.reached_end = True
+                rospy.loginfo("Reached final waypoint! Stopping vehicle.")
+                print("\n" + "="*50)
+                print("REACHED FINAL WAYPOINT - STOPPING VEHICLE")
+                print("="*50 + "\n")
+                self.ackermann_msg.speed          = 0.0
+                self.ackermann_msg.steering_angle = 0.0
+                self.ackermann_pub.publish(self.ackermann_msg)
+                rospy.loginfo("Stanley controller finished.")
+                break
+            
             self.ackermann_msg.speed          = 2.8
             self.ackermann_msg.steering_angle = delta
             self.ackermann_pub.publish(self.ackermann_msg)

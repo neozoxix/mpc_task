@@ -40,6 +40,7 @@ class PurePursuit(object):
         self.look_ahead = 6    # meters
         self.wheelbase  = 1.75 # meters
         self.goal       = 0
+        self.reached_end = False
 
         self.read_waypoints() # read waypoints
 
@@ -57,7 +58,14 @@ class PurePursuit(object):
     def read_waypoints(self):
 
         dirname  = os.path.dirname(__file__)
-        filename = os.path.join(dirname, '../waypoints/wps.csv')
+        
+        waypoint_type = rospy.get_param('~waypoints', 'normal')
+        if waypoint_type == 'custom':
+            filename = os.path.join(dirname, '../waypoints/wps_custom.csv')
+            rospy.loginfo("Using custom waypoint file: wps_custom.csv")
+        else:
+            filename = os.path.join(dirname, '../waypoints/wps.csv')
+            rospy.loginfo("Using normal waypoint file: wps.csv")
 
         with open(filename) as f:
             path_points = [tuple(line) for line in csv.reader(f)]
@@ -146,7 +154,22 @@ class PurePursuit(object):
 
             print("Crosstrack Error: " + str(ct_error))
 
-            # implement constant pure pursuit controller
+            last_waypoint_dist = self.dist(
+                (self.path_points_x[-1], self.path_points_y[-1]), 
+                (curr_x, curr_y)
+            )
+            
+            if last_waypoint_dist < 1.5 and not self.reached_end:
+                self.reached_end = True
+                rospy.loginfo("Reached final waypoint! Stopping vehicle.")
+                print("\n" + "="*50)
+                print("REACHED FINAL WAYPOINT - STOPPING VEHICLE")
+                print("="*50 + "\n")
+                self.ackermann_msg.speed          = 0.0
+                self.ackermann_msg.steering_angle = 0.0
+                self.ackermann_pub.publish(self.ackermann_msg)
+                rospy.loginfo("Pure Pursuit controller finished.")
+                break
             self.ackermann_msg.speed          = 2.8
             self.ackermann_msg.steering_angle = angle
             self.ackermann_pub.publish(self.ackermann_msg)

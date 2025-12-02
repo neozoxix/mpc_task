@@ -27,7 +27,11 @@
   <arg name="x" default="0"/>
   <arg name="y" default="0"/>
   <arg name="z" default="0.05"/>
-  <arg name="yaw" default="0.0"/>
+  
+  <!-- Spawn direction: "normal" (0 degrees) or "reversed" (180 degrees) -->
+  <arg name="spawn_direction" default="normal"/>
+  <arg name="yaw" value="$(eval 0.0 if arg('spawn_direction') == 'normal' else 3.14159)"/>
+  
   <arg name="roll" default="0.0"/>
   <arg name="pitch" default="0.0"/>
   <arg name="init_pose" value="-x $(arg x) -y $(arg y) -z $(arg z) -R $(arg roll) -P $(arg pitch) -Y $(arg yaw)"/>
@@ -48,7 +52,7 @@
     <node name="spawn_model_$(arg robot_name)" pkg="gazebo_ros" type="spawn_model" 
           respawn="false" output="screen"
           args="-param robot_description -model $(arg robot_name) -urdf $(arg init_pose)"
-          launch-prefix="bash -c 'sleep 2; $0 $@' "/>
+          launch-prefix="bash -c 'sleep 5; $0 $@' "/>
     
     <!-- Load joint controller configurations from YAML file to parameter server -->
     <rosparam file="$(find gem_gazebo)/config/gem_joint_control_params.yaml" command="load" ns="/$(arg robot_name)"/>
@@ -59,14 +63,14 @@
             
     <!-- Read joint positions from joint_states, then publish the vehicle's state to tf. -->
     <node name="robot_state_publisher_$(arg robot_name)" pkg="robot_state_publisher" type="robot_state_publisher" 
-          respawn="true" respawn_delay="2" output="screen">
+          respawn="true" respawn_delay="5" output="screen">
       <param name="publish_frequency" type="double" value="30.0" />
       <remap from="/joint_states" to="/$(arg robot_name)/joint_states" />
     </node>            
           
     <!-- Read joint positions from a GUI, then publish them to joint_states. -->
     <node name="joint_state_publisher_$(arg robot_name)" pkg="joint_state_publisher" type="joint_state_publisher" 
-          respawn="true" respawn_delay="2" output="screen">
+          respawn="true" respawn_delay="5" output="screen">
       <!-- value is important for Rviz -->
       <param name="rate" value="0.1"/> 
       <param name="use_gui" value="false"/>
@@ -84,7 +88,7 @@
     <node if="$(arg use_rviz)" name="rviz_$(arg robot_name)" pkg="rviz" type="rviz" 
           respawn="false" output="screen"
           args="-d $(find gem_description)/config_rviz/gem_gazebo_rviz.rviz" 
-          launch-prefix="bash -c 'sleep 3; $0 $@' "/>
+          launch-prefix="bash -c 'sleep 5; $0 $@' "/>
       
   </group> 
    

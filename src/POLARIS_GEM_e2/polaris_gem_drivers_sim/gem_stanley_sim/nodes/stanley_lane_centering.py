@@ -17,7 +17,7 @@ SimpleLaneRepr = NamedTuple(
 
 class StanleyLaneCentering:
     WHEEL_BASE = 1.75  # meter
-    DESIRED_F_VEL = 2.8  # m/s
+    DESIRED_F_VEL = 5.6  # m/s
     K = 0.45
 
     def __init__(self, pub_ackermann: rospy.Publisher):

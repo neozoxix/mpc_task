@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- 
+    Waypoint Recording Launch File
+    
+    Usage:
+      roslaunch gem_gazebo record_waypoints.launch spawn_direction:=normal
+      roslaunch gem_gazebo record_waypoints.launch spawn_direction:=reversed logging_rate:=1.0
+    
+    Arguments:
+      - spawn_direction: Vehicle orientation at spawn (normal=0°, reversed=180°)
+      - logging_rate: Waypoint recording frequency in Hz (default: 2.0)
+    
+    After launching, run teleop in another terminal:
+      rosrun gem_gazebo gem_teleop.py
+  -->
+  
+  <arg name="spawn_direction" default="normal" />
+  <arg name="logging_rate" default="2.0" />
+  
+  <!-- Launch Gazebo with vehicle -->
+  <include file="$(find gem_gazebo)/launch/gem_gazebo_rviz.launch">
+    <arg name="spawn_direction" value="$(arg spawn_direction)" />
+  </include>
+  
+  <!-- Launch sensor info -->
+  <include file="$(find gem_gazebo)/launch/gem_sensor_info.launch" />
+  
+  <!-- Waypoint logger - saves to wps_custom.csv -->
+  <node name="waypoint_logger" pkg="waypoint_logger" type="waypoint_logger.py" output="screen">
+    <param name="logging_rate" value="$(arg logging_rate)" />
+  </node>
+  
+  <!-- Instructions -->
+  <node name="print_instructions" pkg="rosservice" type="rosservice" 
+        args="list" output="log" launch-prefix="bash -c 'sleep 5; echo; echo ====================================; echo WAYPOINT RECORDING MODE; echo ====================================; echo; echo Run teleop in another terminal:; echo   rosrun gem_gazebo gem_teleop.py; echo; echo Controls:; echo   i/comma = forward speed +/-; echo   j/l = left/right turn +/-; echo   k/SPACE = reset to zero; echo; echo Waypoints auto-saved to wps_custom.csv; echo Press Ctrl+C when done; echo ====================================; echo; true'" />
+
+</launch>
