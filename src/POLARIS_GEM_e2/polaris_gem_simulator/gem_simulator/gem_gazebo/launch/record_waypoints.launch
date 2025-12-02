@@ -33,6 +33,6 @@
   
   <!-- Instructions -->
   <node name="print_instructions" pkg="rosservice" type="rosservice" 
-        args="list" output="log" launch-prefix="bash -c 'sleep 5; echo; echo ====================================; echo WAYPOINT RECORDING MODE; echo ====================================; echo; echo Run teleop in another terminal:; echo   rosrun gem_gazebo gem_teleop.py; echo; echo Controls:; echo   i/comma = forward speed +/-; echo   j/l = left/right turn +/-; echo   k/SPACE = reset to zero; echo; echo Waypoints auto-saved to wps_custom.csv; echo Press Ctrl+C when done; echo ====================================; echo; true'" />
+        args="list" output="log" launch-prefix="bash -c 'sleep 5; echo; echo ====================================; echo WAYPOINT RECORDING MODE; echo ====================================; echo; echo Run teleop in another terminal:; echo   rosrun gem_gazebo gem_teleop.py; echo; echo Controls \(Ackermann\):; echo   i/comma = speed +/-; echo   j/l = steer left/right; echo   u/o/m/. = combined; echo   k/SPACE = reset to zero; echo; echo Waypoints auto-saved to wps_custom.csv; echo Press Ctrl+C when done; echo ====================================; echo; true'" />
 
 </launch>
