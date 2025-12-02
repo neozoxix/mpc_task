@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- 
+    Ackermann Command and State Recording Launch File
+    
+    Usage:
+      roslaunch gem_gazebo record_ackerman.launch spawn_direction:=normal
+      roslaunch gem_gazebo record_ackerman.launch spawn_direction:=reversed logging_rate:=10.0
+    
+    Arguments:
+      - spawn_direction: Vehicle orientation at spawn (normal=0°, reversed=180°)
+      - logging_rate: Ackermann data recording frequency in Hz (default: 10.0)
+    
+    After launching, run teleop in another terminal:
+      rosrun gem_gazebo gem_teleop.py
+    
+    This logger records:
+      - Current actual Ackermann state (velocity & steering from Gazebo)
+      - Previous actual Ackermann state (from previous timestep)
+      - Current Ackermann command (from /gem/cmd_vel topic)
+  -->
+  
+  <arg name="spawn_direction" default="normal" />
+  <arg name="logging_rate" default="30.0" />
+  
+  <!-- Launch Gazebo with vehicle -->
+  <include file="$(find gem_gazebo)/launch/gem_gazebo_rviz.launch">
+    <arg name="spawn_direction" value="$(arg spawn_direction)" />
+  </include>
+  
+  <!-- Launch sensor info -->
+  <include file="$(find gem_gazebo)/launch/gem_sensor_info.launch" />
+  
+  <!-- Ackermann logger - saves to ackerman_data.csv -->
+  <node name="ackerman_logger" pkg="gem_gazebo" type="ackerman_logger.py" output="screen">
+    <param name="logging_rate" value="$(arg logging_rate)" />
+  </node>
+  
+  <!-- Instructions -->
+  <node name="print_instructions" pkg="rosservice" type="rosservice" 
+        args="list" output="log" launch-prefix="bash -c 'sleep 5; echo; echo ====================================; echo ACKERMANN DATA RECORDING MODE; echo ====================================; echo; echo Run teleop in another terminal:; echo   rosrun gem_gazebo gem_teleop.py; echo; echo Controls:; echo   i/comma = forward speed +/-; echo   j/l = left/right turn +/-; echo   k/SPACE = reset to zero; echo; echo Ackermann data auto-saved to ackerman_data.csv; echo Press Ctrl+C when done; echo ====================================; echo; true'" />
+
+</launch>
