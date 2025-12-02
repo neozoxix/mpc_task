@@ -18,3 +18,6 @@ install/
 
 # Junk File
 junkyard/
+
+src/POLARIS_GEM_e2/polaris_gem_drivers_sim/gem_pure_pursuit_sim/waypoints
+src/POLARIS_GEM_e2/polaris_gem_drivers_sim/gem_stanley_sim/waypoints
