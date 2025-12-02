@@ -1,0 +1,20 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# ROS / colcon / catkin build
+build/
+devel/
+install/
+./catkin_tools/
+.catkin_tools/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Junk File
+junkyard/
