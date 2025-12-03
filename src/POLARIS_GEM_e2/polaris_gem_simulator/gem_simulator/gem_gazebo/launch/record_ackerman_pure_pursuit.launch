@@ -26,7 +26,6 @@
   <!-- Launch Gazebo with vehicle -->
   <include file="$(find gem_gazebo)/launch/gem_gazebo_rviz.launch">
     <arg name="spawn_direction" value="$(arg spawn_direction)" />
-    <arg name="gui" value="true" />
   </include>
   
   <!-- Launch sensor info (with delay after Gazebo) -->

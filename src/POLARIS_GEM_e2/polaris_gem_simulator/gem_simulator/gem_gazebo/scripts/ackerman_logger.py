@@ -42,6 +42,10 @@ class AckermanLogger:
         self.current_cmd_velocity = 0.0
         self.current_cmd_steering = 0.0
         
+        # Previous command storage
+        self.prev_cmd_velocity = 0.0
+        self.prev_cmd_steering = 0.0
+        
         # Setup file paths
         self.setup_files()
         
@@ -79,7 +83,7 @@ class AckermanLogger:
         
         # Open CSV file and write header
         self.csv_file = open(self.csv_filename, 'w')
-        header = 'timestamp,actual_velocity,actual_steering,prev_actual_velocity,prev_actual_steering,cmd_velocity,cmd_steering\n'
+        header = 'timestamp,actual_velocity,actual_steering,prev_actual_velocity,prev_actual_steering,cmd_velocity,cmd_steering,prev_cmd_velocity,prev_cmd_steering\n'
         self.csv_file.write(header)
         self.csv_file.flush()
     
@@ -153,7 +157,8 @@ class AckermanLogger:
         # Write to CSV
         data_line = f'{timestamp},{actual_velocity:.6f},{actual_steering:.6f},'
         data_line += f'{self.prev_actual_velocity:.6f},{self.prev_actual_steering:.6f},'
-        data_line += f'{self.current_cmd_velocity:.6f},{self.current_cmd_steering:.6f}\n'
+        data_line += f'{self.current_cmd_velocity:.6f},{self.current_cmd_steering:.6f},'
+        data_line += f'{self.prev_cmd_velocity:.6f},{self.prev_cmd_steering:.6f}\n'
         
         self.csv_file.write(data_line)
         self.csv_file.flush()
@@ -161,12 +166,17 @@ class AckermanLogger:
         # Print to console
         print(f"\rActual V:{actual_velocity:.3f} S:{actual_steering:.3f} | "
               f"Prev V:{self.prev_actual_velocity:.3f} S:{self.prev_actual_steering:.3f} | "
-              f"Cmd V:{self.current_cmd_velocity:.3f} S:{self.current_cmd_steering:.3f}     ",
+              f"Cmd V:{self.current_cmd_velocity:.3f} S:{self.current_cmd_steering:.3f} | "
+              f"PrevCmd V:{self.prev_cmd_velocity:.3f} S:{self.prev_cmd_steering:.3f}     ",
               end='')
         
         # Update previous state
         self.prev_actual_velocity = actual_velocity
         self.prev_actual_steering = actual_steering
+        
+        # Update previous command
+        self.prev_cmd_velocity = self.current_cmd_velocity
+        self.prev_cmd_steering = self.current_cmd_steering
     
     def run(self):
         """Main loop"""

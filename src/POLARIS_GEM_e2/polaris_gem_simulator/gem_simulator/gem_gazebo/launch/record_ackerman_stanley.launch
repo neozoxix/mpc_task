@@ -29,7 +29,6 @@
     <arg name="spawn_direction" value="$(arg spawn_direction)" />
     <arg name="x" value="10.0" />
     <arg name="y" value="-2.25" />
-    <arg name="gui" value="true" />
   </include>
   
   <!-- Launch sensor info (with delay after Gazebo) -->
