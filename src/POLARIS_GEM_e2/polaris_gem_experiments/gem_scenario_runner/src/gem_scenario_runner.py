@@ -25,7 +25,7 @@ LOOK_AHEAD = 6.0  # meter
 STEER_LIM = 0.61  # radian
 K_PP = 0.285  # Proportional Gain for Pure Pursuit
 K_ST = 0.45  # Proportional Gain for Stanley
-SPEED = 2.8  # meter/second
+SPEED = 5.6  # meter/second
 CYCLE_SEC = 0.05  # second
 # endregion
 

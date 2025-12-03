@@ -7,7 +7,7 @@ Records actual Ackermann state and command data for GEM vehicle
 Logs:
   - Current actual Ackermann (velocity & steering from Gazebo state)
   - Previous actual Ackermann (from previous timestep)
-  - Current Ackermann command (from /gem/cmd_vel topic)
+  - Current Ackermann command (from /gem/ackermann_cmd topic)
 """
 
 import rospy
@@ -17,7 +17,7 @@ import os
 from time import gmtime, strftime
 from numpy import linalg as LA
 from tf.transformations import euler_from_quaternion
-from geometry_msgs.msg import Twist
+from ackermann_msgs.msg import AckermannDrive
 from gazebo_msgs.srv import GetModelState
 class AckermanLogger:
     def __init__(self):
@@ -27,6 +27,9 @@ class AckermanLogger:
         self.logging_rate = rospy.get_param('~logging_rate', 10.0)
         self.last_log_time = rospy.Time.now()
         self.min_log_interval = rospy.Duration(1.0 / self.logging_rate)
+        
+        # Controller type (for filename)
+        self.controller_type = rospy.get_param('~controller_type', 'manual')
         
         # Vehicle parameters
         self.wheelbase = 1.75  # meters
@@ -42,14 +45,15 @@ class AckermanLogger:
         # Setup file paths
         self.setup_files()
         
-        # Subscribe to command velocity from teleop
-        rospy.Subscriber('/gem/cmd_vel', Twist, self.cmd_vel_callback)
-        rospy.loginfo("Subscribed to /gem/cmd_vel")
+        # Subscribe to ackermann command from teleop
+        rospy.Subscriber('/gem/ackermann_cmd', AckermannDrive, self.ackermann_cmd_callback)
+        rospy.loginfo("Subscribed to /gem/ackermann_cmd")
         
         # Register shutdown callback
         rospy.on_shutdown(self.shutdown)
         
         rospy.loginfo("Ackermann Logger Started")
+        rospy.loginfo(f"Controller type: {self.controller_type}")
         rospy.loginfo(f"Logging rate: {self.logging_rate} Hz (interval: {1.0/self.logging_rate:.2f} seconds)")
         rospy.loginfo(f"Saving to: {self.csv_filename}")
         
@@ -70,7 +74,8 @@ class AckermanLogger:
         # Create data directory if it doesn't exist
         os.makedirs(data_path, exist_ok=True)
         
-        self.csv_filename = f'{data_path}ackerman_data_{timestamp}.csv'
+        # Filename includes controller type
+        self.csv_filename = f'{data_path}ackerman_data_{self.controller_type}_{timestamp}.csv'
         
         # Open CSV file and write header
         self.csv_file = open(self.csv_filename, 'w')
@@ -78,22 +83,14 @@ class AckermanLogger:
         self.csv_file.write(header)
         self.csv_file.flush()
     
-    def cmd_vel_callback(self, msg):
-        """Callback untuk command dari teleop"""
-        # Store command velocity (linear.x) dan angular velocity (angular.z)
-        # Angular velocity akan dikonversi ke steering angle
-        self.current_cmd_velocity = msg.linear.x
-        
-        # Convert angular velocity to steering angle using bicycle model
-        # angular_velocity = velocity * tan(steering_angle) / wheelbase
-        # steering_angle = atan(angular_velocity * wheelbase / velocity)
-        if abs(msg.linear.x) > 0.01:  # Avoid division by zero
-            self.current_cmd_steering = np.arctan2(msg.angular.z * self.wheelbase, msg.linear.x)
-        else:
-            self.current_cmd_steering = 0.0
+    def ackermann_cmd_callback(self, msg):
+        """Callback for Ackermann command from teleop or controller"""
+        # Store command speed and steering angle directly from AckermannDrive message
+        self.current_cmd_velocity = msg.speed
+        self.current_cmd_steering = msg.steering_angle
     
     def get_gem_state(self):
-        """Get actual state from Gazebo - similar to stanley_sim.py"""
+        """Get actual vehicle state from Gazebo"""
         rospy.wait_for_service('/gazebo/get_model_state')
         
         try:
@@ -193,5 +190,4 @@ if __name__ == '__main__':
     try:
         logger = AckermanLogger()
     except rospy.ROSInterruptException:
-        pass
         pass

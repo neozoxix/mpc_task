@@ -2,10 +2,11 @@
 
 """
 Custom teleop for GEM vehicle - Manual increment/decrement with continuous broadcast
+Uses Ackermann steering control
 """
 
 import rospy
-from geometry_msgs.msg import Twist
+from ackermann_msgs.msg import AckermannDrive
 import sys
 import termios
 import tty
@@ -13,44 +14,44 @@ import select
 
 class GEMTeleop:
     def __init__(self):
-        self.pub = rospy.Publisher('/gem/cmd_vel', Twist, queue_size=1)
+        self.pub = rospy.Publisher('/gem/ackermann_cmd', AckermannDrive, queue_size=1)
         
         # STATE VARIABLES - terus di-broadcast
-        self.linear_vel = 0.0  # Current linear velocity
-        self.angular_vel = 0.0  # Current angular velocity
+        self.speed = 0.0  # Current speed (m/s)
+        self.steering_angle = 0.0  # Current steering angle (radians)
         
         # Increments per key press
-        self.linear_increment = 0.1
-        self.angular_increment = 0.01
+        self.speed_increment = 0.1  # m/s per press
+        self.steering_increment = 0.005  # radians per press (~1.15 degrees)
         
         # Max values
-        self.max_linear = 5.0
-        self.max_angular = 1.0
+        self.max_speed = 5.0  # m/s
+        self.max_steering = 0.61  # radians (~35 degrees, typical for cars)
         
         self.settings = termios.tcgetattr(sys.stdin)
         
         print("""
 ====================================
-GEM Teleop - Manual Control
+GEM Teleop - Ackermann Control
 ====================================
 
-Linear Control:
-  i - Increase forward speed (+)
-  , - Decrease forward speed (-)
+Speed Control:
+  i - Increase speed (+)
+  , - Decrease speed (-)
   
-Angular Control:
-  j - Increase left turn (+)
-  l - Increase right turn (-)
+Steering Control:
+  j - Steer left (+)
+  l - Steer right (-)
   
 Combined:
-  u - Inc Forward + Inc Left
-  o - Inc Forward + Inc Right
-  m - Dec Forward + Inc Left
-  . - Dec Forward + Inc Right
+  u - Inc Speed + Steer Left
+  o - Inc Speed + Steer Right
+  m - Dec Speed + Steer Left
+  . - Dec Speed + Steer Right
   
   k/SPACE - Reset to zero
   
-Velocity akan TETAP sampai diubah lagi!
+Velocity & Steering akan TETAP sampai diubah lagi!
 CTRL-C to quit
 ====================================
         """)
@@ -68,7 +69,7 @@ CTRL-C to quit
     
     
     def run(self):
-        """Main loop - read key, update velocity, broadcast continuously"""
+        """Main loop - read key, update speed/steering, broadcast continuously"""
         rate = rospy.Rate(20)  # 20 Hz continuous broadcast
         
         try:
@@ -76,50 +77,53 @@ CTRL-C to quit
                 # Read key (non-blocking)
                 key = self.getKey(timeout=0.05)
                 
-                # Process key - INCREMENT atau DECREMENT velocity
-                if key == 'i':  # Increase forward
-                    self.linear_vel = min(self.linear_vel + self.linear_increment, self.max_linear)
-                elif key == ',':  # Decrease forward (mundur)
-                    self.linear_vel = max(self.linear_vel - self.linear_increment, -self.max_linear)
+                # Process key - INCREMENT atau DECREMENT speed/steering
+                if key == 'i':  # Increase speed
+                    self.speed = min(self.speed + self.speed_increment, self.max_speed)
+                elif key == ',':  # Decrease speed (reverse)
+                    self.speed = max(self.speed - self.speed_increment, -self.max_speed)
                 
-                elif key == 'j':  # Increase left turn
-                    self.angular_vel = min(self.angular_vel + self.angular_increment, self.max_angular)
-                elif key == 'l':  # Increase right turn (decrease angular)
-                    self.angular_vel = max(self.angular_vel - self.angular_increment, -self.max_angular)
+                elif key == 'j':  # Steer left
+                    self.steering_angle = min(self.steering_angle + self.steering_increment, self.max_steering)
+                elif key == 'l':  # Steer right
+                    self.steering_angle = max(self.steering_angle - self.steering_increment, -self.max_steering)
                 
-                # KOMBINASI - adjust both velocities
-                elif key == 'u':  # Inc Forward + Inc Left
-                    self.linear_vel = min(self.linear_vel + self.linear_increment, self.max_linear)
-                    self.angular_vel = min(self.angular_vel + self.angular_increment, self.max_angular)
-                elif key == 'o':  # Inc Forward + Inc Right
-                    self.linear_vel = min(self.linear_vel + self.linear_increment, self.max_linear)
-                    self.angular_vel = max(self.angular_vel - self.angular_increment, -self.max_angular)
-                elif key == 'm':  # Dec Forward + Inc Left
-                    self.linear_vel = max(self.linear_vel - self.linear_increment, -self.max_linear)
-                    self.angular_vel = min(self.angular_vel + self.angular_increment, self.max_angular)
-                elif key == '.':  # Dec Forward + Inc Right
-                    self.linear_vel = max(self.linear_vel - self.linear_increment, -self.max_linear)
-                    self.angular_vel = max(self.angular_vel - self.angular_increment, -self.max_angular)
+                # KOMBINASI - adjust both speed and steering
+                elif key == 'u':  # Inc Speed + Steer Left
+                    self.speed = min(self.speed + self.speed_increment, self.max_speed)
+                    self.steering_angle = min(self.steering_angle + self.steering_increment, self.max_steering)
+                elif key == 'o':  # Inc Speed + Steer Right
+                    self.speed = min(self.speed + self.speed_increment, self.max_speed)
+                    self.steering_angle = max(self.steering_angle - self.steering_increment, -self.max_steering)
+                elif key == 'm':  # Dec Speed + Steer Left
+                    self.speed = max(self.speed - self.speed_increment, -self.max_speed)
+                    self.steering_angle = min(self.steering_angle + self.steering_increment, self.max_steering)
+                elif key == '.':  # Dec Speed + Steer Right
+                    self.speed = max(self.speed - self.speed_increment, -self.max_speed)
+                    self.steering_angle = max(self.steering_angle - self.steering_increment, -self.max_steering)
                 
                 # Reset to zero
                 elif key == 'k' or key == ' ':
-                    self.linear_vel = 0.0
-                    self.angular_vel = 0.0
+                    self.speed = 0.0
+                    self.steering_angle = 0.0
                 
                 # Quit
                 elif key == '\x03':
                     break
                 
-                # TIDAK ADA DECAY! Velocity tetap sampai diubah manual
+                # TIDAK ADA DECAY! Values tetap sampai diubah manual
                 
                 # ALWAYS BROADCAST - setiap cycle, terus menerus
-                twist = Twist()
-                twist.linear.x = self.linear_vel
-                twist.angular.z = self.angular_vel
-                self.pub.publish(twist)
+                ackermann_msg = AckermannDrive()
+                ackermann_msg.speed = self.speed
+                ackermann_msg.steering_angle = self.steering_angle
+                ackermann_msg.steering_angle_velocity = 0.0
+                ackermann_msg.acceleration = 0.0
+                ackermann_msg.jerk = 0.0
+                self.pub.publish(ackermann_msg)
                 
-                # Display current velocities
-                print(f"\rLin:{self.linear_vel:.3f} Ang:{self.angular_vel:.3f}     ", end='')
+                # Display current values
+                print(f"\rSpeed:{self.speed:.2f} m/s  Steering:{self.steering_angle:.3f} rad ({self.steering_angle*57.3:.1f}°)     ", end='')
                 sys.stdout.flush()
                 
                 rate.sleep()
@@ -130,10 +134,13 @@ CTRL-C to quit
             print(f"\nError: {e}")
         finally:
             # Final stop
-            twist = Twist()
-            twist.linear.x = 0.0
-            twist.angular.z = 0.0
-            self.pub.publish(twist)
+            ackermann_msg = AckermannDrive()
+            ackermann_msg.speed = 0.0
+            ackermann_msg.steering_angle = 0.0
+            ackermann_msg.steering_angle_velocity = 0.0
+            ackermann_msg.acceleration = 0.0
+            ackermann_msg.jerk = 0.0
+            self.pub.publish(ackermann_msg)
             
             termios.tcsetattr(sys.stdin, termios.TCSADRAIN, self.settings)
             print("\n\nStopped.")
