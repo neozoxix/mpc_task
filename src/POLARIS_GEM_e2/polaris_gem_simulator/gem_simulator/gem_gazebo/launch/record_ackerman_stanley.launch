@@ -1,0 +1,56 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- 
+    Ackermann Data Recording with Stanley Controller
+    
+    Usage:
+      roslaunch gem_gazebo record_ackerman_stanley.launch
+      roslaunch gem_gazebo record_ackerman_stanley.launch waypoints:=custom logging_rate:=20.0
+    
+    Arguments:
+      - spawn_direction: Vehicle orientation at spawn (normal=0°, reversed=180°)
+      - waypoints: Waypoint file to use (normal=wps.csv, custom=wps_custom.csv)
+      - logging_rate: Ackermann data recording frequency in Hz (default: 10.0)
+    
+    This logger records:
+      - Current actual Ackermann state (velocity & steering from Gazebo)
+      - Previous actual Ackermann state (from previous timestep)
+      - Current Ackermann command (from Stanley controller)
+  -->
+  
+  <arg name="spawn_direction" default="normal" />
+  <arg name="waypoints" default="normal" />
+  <arg name="logging_rate" default="20.0" />
+  <arg name="gazebo_delay" default="5.0" />
+  <arg name="controller_delay" default="3.0" />
+  
+  <!-- Launch Gazebo with vehicle -->
+  <include file="$(find gem_gazebo)/launch/gem_gazebo_rviz.launch">
+    <arg name="spawn_direction" value="$(arg spawn_direction)" />
+    <arg name="x" value="10.0" />
+    <arg name="y" value="-2.25" />
+  </include>
+  
+  <!-- Launch sensor info (with delay after Gazebo) -->
+  <node name="delay_before_sensor" pkg="rosservice" type="rosservice" args="list" output="screen" 
+        launch-prefix="bash -c 'sleep $(arg gazebo_delay)'" />
+  <include file="$(find gem_gazebo)/launch/gem_sensor_info.launch" />
+  
+  <!-- Launch Stanley controller (with delay after sensors) -->
+  <node name="delay_before_stanley" pkg="rosservice" type="rosservice" args="list" output="screen" 
+        launch-prefix="bash -c 'sleep $(arg controller_delay)'" />
+  <node name="stanley_controller" pkg="gem_stanley_sim" type="stanley_sim.py" output="screen">
+    <param name="waypoints" value="$(arg waypoints)" />
+  </node>
+  
+  <!-- Ackermann logger -->
+  <node name="ackerman_logger" pkg="gem_gazebo" type="ackerman_logger.py" output="screen">
+    <param name="logging_rate" value="$(arg logging_rate)" />
+    <param name="controller_type" value="stanley" />
+  </node>
+  
+  <!-- Instructions -->
+  <node name="print_instructions" pkg="rosservice" type="rosservice" 
+        args="list" output="log" launch-prefix="bash -c 'sleep 5; echo; echo ====================================; echo ACKERMANN RECORDING - STANLEY; echo ====================================; echo; echo Controller: Stanley; echo Waypoints: $(arg waypoints); echo Logging Rate: $(arg logging_rate) Hz; echo; echo Data auto-saved to ackerman_log/; echo Press Ctrl+C when done; echo ====================================; echo; true'" />
+
+</launch>

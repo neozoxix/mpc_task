@@ -170,7 +170,7 @@ class PurePursuit(object):
                 self.ackermann_pub.publish(self.ackermann_msg)
                 rospy.loginfo("Pure Pursuit controller finished.")
                 break
-            self.ackermann_msg.speed          = 2.8
+            self.ackermann_msg.speed          = 5.6
             self.ackermann_msg.steering_angle = angle
             self.ackermann_pub.publish(self.ackermann_msg)
 
