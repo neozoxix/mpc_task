@@ -1,4 +1,4 @@
-FROM nvidia/cuda:11.8.0-cudnn8-devel-ubuntu20.04
+FROM nvidia/cuda:12.1.1-cudnn8-devel-ubuntu20.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=Etc/UTC
@@ -57,7 +57,10 @@ RUN pip3 install --no-cache-dir \
     matplotlib \
     scikit-learn \
     opencv-python \
-    casadi
+    casadi \
+    jupyter \
+    notebook \
+    ipykernel
 
 # Pre-install dependencies compatible with Python 3.8 (prevent auto-upgrade)
 RUN pip3 install --no-cache-dir \
@@ -67,9 +70,9 @@ RUN pip3 install --no-cache-dir \
     filelock \
     networkx
 
-# Install PyTorch 2.0.1 with CUDA 11.8 support (compatible with Python 3.8)
+# Install PyTorch 2.1.0 with CUDA 12.1 support (compatible with CUDA 12.6 and Python 3.8)
 RUN pip3 install --no-cache-dir \
-    torch==2.0.1 torchvision==0.15.2 torchaudio==2.0.2 --index-url https://download.pytorch.org/whl/cu118
+    torch==2.1.0 torchvision==0.16.0 torchaudio==2.1.0 --index-url https://download.pytorch.org/whl/cu121
 
 # Setup workspace
 ENV CATKIN_WS=/opt/steerai_ws
