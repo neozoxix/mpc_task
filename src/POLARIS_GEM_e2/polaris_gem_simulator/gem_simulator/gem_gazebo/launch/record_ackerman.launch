@@ -26,6 +26,10 @@
   <!-- Launch Gazebo with vehicle -->
   <include file="$(find gem_gazebo)/launch/gem_gazebo_rviz.launch">
     <arg name="spawn_direction" value="$(arg spawn_direction)" />
+    <arg name="world_name" default="$(find gem_gazebo)/worlds/highbay_track2.world"/>
+    <arg name="x" value="-5.5" />
+    <arg name="y" value="-21" />
+    <arg name="z" value="0.5" />
   </include>
   
   <!-- Launch sensor info -->

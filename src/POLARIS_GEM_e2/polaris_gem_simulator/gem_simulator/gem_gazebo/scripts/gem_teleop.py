@@ -22,10 +22,10 @@ class GEMTeleop:
         
         # Increments per key press
         self.speed_increment = 0.1  # m/s per press
-        self.steering_increment = 0.005  # radians per press (~1.15 degrees)
+        self.steering_increment = 0.02  # radians per press (~1.15 degrees)
         
         # Max values
-        self.max_speed = 5.0  # m/s
+        self.max_speed = 5.6  # m/s
         self.max_steering = 0.61  # radians (~35 degrees, typical for cars)
         
         self.settings = termios.tcgetattr(sys.stdin)
