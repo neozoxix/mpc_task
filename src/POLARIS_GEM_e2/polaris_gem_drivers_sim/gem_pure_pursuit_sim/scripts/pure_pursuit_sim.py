@@ -132,6 +132,9 @@ class PurePursuit(object):
                 if abs(temp_angle) < np.pi/2:
                     self.goal = idx
                     break
+            
+            # Ensure goal index is within valid range (for looping)
+            self.goal = self.goal % len(self.path_points_x)
 
             # finding the distance between the goal point and the vehicle
             # true look-ahead distance between a waypoint and current position
@@ -154,22 +157,23 @@ class PurePursuit(object):
 
             print("Crosstrack Error: " + str(ct_error))
 
-            last_waypoint_dist = self.dist(
-                (self.path_points_x[-1], self.path_points_y[-1]), 
-                (curr_x, curr_y)
-            )
-            
-            if last_waypoint_dist < 1.5 and not self.reached_end:
-                self.reached_end = True
-                rospy.loginfo("Reached final waypoint! Stopping vehicle.")
-                print("\n" + "="*50)
-                print("REACHED FINAL WAYPOINT - STOPPING VEHICLE")
-                print("="*50 + "\n")
-                self.ackermann_msg.speed          = 0.0
-                self.ackermann_msg.steering_angle = 0.0
-                self.ackermann_pub.publish(self.ackermann_msg)
-                rospy.loginfo("Pure Pursuit controller finished.")
-                break
+            # Auto-stop disabled - vehicle will continue looping
+            # last_waypoint_dist = self.dist(
+            #     (self.path_points_x[-1], self.path_points_y[-1]), 
+            #     (curr_x, curr_y)
+            # )
+            # 
+            # if last_waypoint_dist < 1.5 and not self.reached_end:
+            #     self.reached_end = True
+            #     rospy.loginfo("Reached final waypoint! Stopping vehicle.")
+            #     print("\n" + "="*50)
+            #     print("REACHED FINAL WAYPOINT - STOPPING VEHICLE")
+            #     print("="*50 + "\n")
+            #     self.ackermann_msg.speed          = 0.0
+            #     self.ackermann_msg.steering_angle = 0.0
+            #     self.ackermann_pub.publish(self.ackermann_msg)
+            #     rospy.loginfo("Pure Pursuit controller finished.")
+            #     break
             self.ackermann_msg.speed          = 5.6
             self.ackermann_msg.steering_angle = angle
             self.ackermann_pub.publish(self.ackermann_msg)

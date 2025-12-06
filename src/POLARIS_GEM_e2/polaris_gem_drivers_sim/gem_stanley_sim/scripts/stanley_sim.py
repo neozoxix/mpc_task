@@ -138,8 +138,10 @@ class Stanley(object):
             # approximate heading of path at (path_x, path_y)
             path_x      = self.path_points_x[target_index]
             path_y      = self.path_points_y[target_index]
-            path_x_next = self.path_points_x[target_index+1]
-            path_y_next = self.path_points_y[target_index+1]
+            # Loop waypoints: use modulo to wrap around to start
+            next_index  = (target_index + 1) % len(self.path_points_x)
+            path_x_next = self.path_points_x[next_index]
+            path_y_next = self.path_points_y[next_index]
             theta_p     = np.arctan2(path_y_next-path_y, path_x_next-path_x)
 
             # theta_e is the heading error
@@ -154,22 +156,23 @@ class Stanley(object):
             ef = round(ef,3)
             print("Crosstrack Error: " + str(ef) + ", Heading Error: " + str(theta_e))
 
-            last_waypoint_dist = np.sqrt(
-                (self.path_points_x[-1] - curr_x)**2 + 
-                (self.path_points_y[-1] - curr_y)**2
-            )
-            
-            if last_waypoint_dist < 1.5 and not self.reached_end:
-                self.reached_end = True
-                rospy.loginfo("Reached final waypoint! Stopping vehicle.")
-                print("\n" + "="*50)
-                print("REACHED FINAL WAYPOINT - STOPPING VEHICLE")
-                print("="*50 + "\n")
-                self.ackermann_msg.speed          = 0.0
-                self.ackermann_msg.steering_angle = 0.0
-                self.ackermann_pub.publish(self.ackermann_msg)
-                rospy.loginfo("Stanley controller finished.")
-                break
+            # Auto-stop disabled - vehicle will continue looping
+            # last_waypoint_dist = np.sqrt(
+            #     (self.path_points_x[-1] - curr_x)**2 + 
+            #     (self.path_points_y[-1] - curr_y)**2
+            # )
+            # 
+            # if last_waypoint_dist < 1.5 and not self.reached_end:
+            #     self.reached_end = True
+            #     rospy.loginfo("Reached final waypoint! Stopping vehicle.")
+            #     print("\n" + "="*50)
+            #     print("REACHED FINAL WAYPOINT - STOPPING VEHICLE")
+            #     print("="*50 + "\n")
+            #     self.ackermann_msg.speed          = 0.0
+            #     self.ackermann_msg.steering_angle = 0.0
+            #     self.ackermann_pub.publish(self.ackermann_msg)
+            #     rospy.loginfo("Stanley controller finished.")
+            #     break
             
             self.ackermann_msg.speed          = 5.6
             self.ackermann_msg.steering_angle = delta

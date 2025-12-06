@@ -8,6 +8,9 @@ Logs:
   - Current actual Ackermann (velocity & steering from Gazebo state)
   - Previous actual Ackermann (from previous timestep)
   - Current Ackermann command (from /gem/ackermann_cmd topic)
+  
+Note: Command steering rate is calculated from steering angle changes
+      since controllers typically publish steering_angle_velocity = 0.0
 """
 
 import rospy
@@ -36,15 +39,23 @@ class AckermanLogger:
         
         # Previous state storage
         self.prev_actual_velocity = 0.0
-        self.prev_actual_steering = 0.0
+        self.prev_actual_steering_rate = 0.0
         
         # Current command storage (from teleop)
         self.current_cmd_velocity = 0.0
-        self.current_cmd_steering = 0.0
+        self.current_cmd_steering_angle = 0.0  # Store angle instead of rate
         
         # Previous command storage
         self.prev_cmd_velocity = 0.0
-        self.prev_cmd_steering = 0.0
+        self.prev_cmd_steering_angle = 0.0  # Store angle instead of rate
+        
+        # For calculating steering rate (actual)
+        self.prev_actual_steering_angle = 0.0
+        self.prev_time = rospy.Time.now()
+        
+        # Calculated steering rates
+        self.current_cmd_steering_rate = 0.0
+        self.prev_cmd_steering_rate = 0.0
         
         # Setup file paths
         self.setup_files()
@@ -83,15 +94,17 @@ class AckermanLogger:
         
         # Open CSV file and write header
         self.csv_file = open(self.csv_filename, 'w')
-        header = 'timestamp,actual_velocity,actual_steering,prev_actual_velocity,prev_actual_steering,cmd_velocity,cmd_steering,prev_cmd_velocity,prev_cmd_steering\n'
+        header = 'timestamp,actual_velocity,actual_steering_rate,prev_actual_velocity,prev_actual_steering_rate,cmd_velocity,cmd_steering_rate,prev_cmd_velocity,prev_cmd_steering_rate\n'
         self.csv_file.write(header)
         self.csv_file.flush()
     
     def ackermann_cmd_callback(self, msg):
         """Callback for Ackermann command from teleop or controller"""
-        # Store command speed and steering angle directly from AckermannDrive message
+        # Store command speed and steering angle from AckermannDrive message
         self.current_cmd_velocity = msg.speed
-        self.current_cmd_steering = msg.steering_angle
+        self.current_cmd_steering_angle = msg.steering_angle
+        # Note: msg.steering_angle_velocity is usually 0.0 from controllers
+        # We will calculate the rate ourselves from angle changes
     
     def get_gem_state(self):
         """Get actual vehicle state from Gazebo"""
@@ -152,31 +165,52 @@ class AckermanLogger:
         
         # Get current actual values
         actual_velocity = state['velocity']
-        actual_steering = state['steering']
+        current_actual_steering_angle = state['steering']
+        
+        # Calculate time difference
+        dt = (current_time - self.prev_time).to_sec()
+        
+        # Calculate actual steering rate (change in actual steering angle over time)
+        if dt > 0.001:  # Avoid division by zero
+            actual_steering_rate = (current_actual_steering_angle - self.prev_actual_steering_angle) / dt
+        else:
+            actual_steering_rate = 0.0
+        
+        # Calculate command steering rate (change in command steering angle over time)
+        if dt > 0.001:  # Avoid division by zero
+            cmd_steering_rate = (self.current_cmd_steering_angle - self.prev_cmd_steering_angle) / dt
+        else:
+            cmd_steering_rate = 0.0
+        
+        # Store calculated cmd_steering_rate
+        self.current_cmd_steering_rate = cmd_steering_rate
         
         # Write to CSV
-        data_line = f'{timestamp},{actual_velocity:.6f},{actual_steering:.6f},'
-        data_line += f'{self.prev_actual_velocity:.6f},{self.prev_actual_steering:.6f},'
-        data_line += f'{self.current_cmd_velocity:.6f},{self.current_cmd_steering:.6f},'
-        data_line += f'{self.prev_cmd_velocity:.6f},{self.prev_cmd_steering:.6f}\n'
+        data_line = f'{timestamp},{actual_velocity:.6f},{actual_steering_rate:.6f},'
+        data_line += f'{self.prev_actual_velocity:.6f},{self.prev_actual_steering_rate:.6f},'
+        data_line += f'{self.current_cmd_velocity:.6f},{self.current_cmd_steering_rate:.6f},'
+        data_line += f'{self.prev_cmd_velocity:.6f},{self.prev_cmd_steering_rate:.6f}\n'
         
         self.csv_file.write(data_line)
         self.csv_file.flush()
         
-        # Print to console
-        print(f"\rActual V:{actual_velocity:.3f} S:{actual_steering:.3f} | "
-              f"Prev V:{self.prev_actual_velocity:.3f} S:{self.prev_actual_steering:.3f} | "
-              f"Cmd V:{self.current_cmd_velocity:.3f} S:{self.current_cmd_steering:.3f} | "
-              f"PrevCmd V:{self.prev_cmd_velocity:.3f} S:{self.prev_cmd_steering:.3f}     ",
+        # Print to console (all in rad/s)
+        print(f"\rActual V:{actual_velocity:.3f} SR:{actual_steering_rate:.3f}rad/s | "
+              f"Prev V:{self.prev_actual_velocity:.3f} SR:{self.prev_actual_steering_rate:.3f}rad/s | "
+              f"Cmd V:{self.current_cmd_velocity:.3f} SR:{self.current_cmd_steering_rate:.3f}rad/s | "
+              f"PrevCmd V:{self.prev_cmd_velocity:.3f} SR:{self.prev_cmd_steering_rate:.3f}rad/s     ",
               end='')
         
-        # Update previous state
+        # Update previous actual state
         self.prev_actual_velocity = actual_velocity
-        self.prev_actual_steering = actual_steering
+        self.prev_actual_steering_rate = actual_steering_rate
+        self.prev_actual_steering_angle = current_actual_steering_angle
+        self.prev_time = current_time
         
-        # Update previous command
+        # Update previous command state
         self.prev_cmd_velocity = self.current_cmd_velocity
-        self.prev_cmd_steering = self.current_cmd_steering
+        self.prev_cmd_steering_rate = self.current_cmd_steering_rate
+        self.prev_cmd_steering_angle = self.current_cmd_steering_angle
     
     def run(self):
         """Main loop"""

@@ -24,8 +24,8 @@
   </include> 
 
   <!-- Vehicle pose -->
-  <arg name="x" default="0"/>
-  <arg name="y" default="0"/>
+  <arg name="x" default="10"/>
+  <arg name="y" default="-2.25"/>
   <arg name="z" default="0.05"/>
   
   <!-- Spawn direction: "normal" (0 degrees) or "reversed" (180 degrees) -->
