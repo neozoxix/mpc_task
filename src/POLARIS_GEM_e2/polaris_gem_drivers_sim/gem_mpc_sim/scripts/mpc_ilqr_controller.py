@@ -15,7 +15,7 @@ class MPCConfig:
     
     HORIZON = 16
     DT = 0.05
-    MAX_ITERATIONS = 6
+    MAX_ITERATIONS = 4
     WHEELBASE = 1.75
     
     MU_INIT = 0.001
