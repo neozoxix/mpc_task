@@ -1,0 +1,9 @@
+<launch>
+
+    <arg name="waypoints" default="normal" />
+    <arg name="rviz" default="false"/>
+
+    <node pkg="gem_mpc_sim" type="mpc_sim.py" name="gem_mpc_controller" output="screen">
+        <param name="waypoints" value="$(arg waypoints)" />
+    </node>
+</launch>
