@@ -308,6 +308,18 @@ steerai_ws/
 
 ---
 
+## Demonstration Media
+
+This repository includes demonstration materials in the following directories:
+
+- **`/video/`** - Simulation demonstration videos showing:
+
+- **`/photo/`** - Result plots and images including:
+
+These materials fulfill the demonstration video and image deliverables requirements.
+
+---
+
 ## References
 
 [1] Patel, M., et al. (2020). "Learning-based Model Predictive Control for Autonomous Racing." arXiv:2007.14492v1. https://arxiv.org/abs/2007.14492
